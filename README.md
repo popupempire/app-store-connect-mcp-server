@@ -112,7 +112,9 @@ Add the following to your Claude Desktop configuration file:
         "APP_STORE_CONNECT_KEY_ID": "YOUR_KEY_ID",
         "APP_STORE_CONNECT_ISSUER_ID": "YOUR_ISSUER_ID",
         "APP_STORE_CONNECT_P8_PATH": "/path/to/your/auth-key.p8",
-        "APP_STORE_CONNECT_VENDOR_NUMBER": "YOUR_VENDOR_NUMBER_OPTIONAL"
+        "APP_STORE_CONNECT_VENDOR_NUMBER": "YOUR_VENDOR_NUMBER_OPTIONAL",
+        "POPUP_EMPIRE_API_KEY": "YOUR_POPUPEMPIRE_API_KEY_OPTIONAL",
+        "POPUP_EMPIRE_BASE_URL": "https://popupempire.wtf/api"
       }
     }
   }
@@ -139,6 +141,12 @@ To enable sales and finance reporting tools, you'll also need:
 **Example behavior:**
 - ✅ **With vendor number**: All analytics + sales/finance tools available
 - ⚠️ **Without vendor number**: Only analytics tools available (sales/finance tools hidden)
+
+### Optional PopupEmpire configuration
+To enable PopupEmpire helper tools, set:
+
+- `POPUP_EMPIRE_API_KEY`: API key for https://popupempire.wtf
+- `POPUP_EMPIRE_BASE_URL`: Optional override for the PopupEmpire API base URL (defaults to `https://popupempire.wtf/api`)
 
 ## Available Tools
 
@@ -178,6 +186,10 @@ To enable sales and finance reporting tools, you'll also need:
 
 ### Xcode Development Tools 🔧 **NEW**
 - `list_schemes`: List all available schemes in an Xcode project or workspace
+
+### PopupEmpire Integrations 🔗 **NEW**
+- `popupempire_get`: Perform authenticated GET requests against the PopupEmpire API with optional query parameters
+- `popupempire_send`: Send authenticated POST/PUT/PATCH requests with JSON payloads to PopupEmpire endpoints
 
 ## Error Handling
 
