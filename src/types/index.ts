@@ -21,3 +21,6 @@ export * from './analytics.js';
 
 // Screenshot types
 export * from './screenshots.js';
+
+// PopupEmpire types
+export * from './popup-empire.js';

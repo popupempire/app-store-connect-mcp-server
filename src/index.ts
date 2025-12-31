@@ -10,16 +10,17 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import axios from 'axios';
 
-import { AppStoreConnectConfig } from './types/index.js';
+import { AppStoreConnectConfig, PopupEmpireConfig } from './types/index.js';
 import { AppStoreConnectClient } from './services/index.js';
-import { 
-  AppHandlers, 
-  BetaHandlers, 
-  BundleHandlers, 
-  DeviceHandlers, 
-  UserHandlers, 
+import {
+  AppHandlers,
+  BetaHandlers,
+  BundleHandlers,
+  DeviceHandlers,
+  UserHandlers,
   AnalyticsHandlers,
-  XcodeHandlers 
+  XcodeHandlers,
+  PopupEmpireHandlers
 } from './handlers/index.js';
 
 // Load environment variables
@@ -28,6 +29,12 @@ const config: AppStoreConnectConfig = {
   issuerId: process.env.APP_STORE_CONNECT_ISSUER_ID!,
   privateKeyPath: process.env.APP_STORE_CONNECT_P8_PATH!,
   vendorNumber: process.env.APP_STORE_CONNECT_VENDOR_NUMBER, // Optional for sales/finance reports
+};
+
+// Optional PopupEmpire configuration
+const popupEmpireConfig: PopupEmpireConfig = {
+  apiKey: process.env.POPUP_EMPIRE_API_KEY,
+  baseUrl: process.env.POPUP_EMPIRE_BASE_URL
 };
 
 class AppStoreConnectServer {
@@ -40,6 +47,7 @@ class AppStoreConnectServer {
   private userHandlers: UserHandlers;
   private analyticsHandlers: AnalyticsHandlers;
   private xcodeHandlers: XcodeHandlers;
+  private popupEmpireHandlers: PopupEmpireHandlers;
 
   constructor() {
     this.server = new Server({
@@ -59,6 +67,7 @@ class AppStoreConnectServer {
     this.userHandlers = new UserHandlers(this.client);
     this.analyticsHandlers = new AnalyticsHandlers(this.client, config);
     this.xcodeHandlers = new XcodeHandlers();
+    this.popupEmpireHandlers = new PopupEmpireHandlers(popupEmpireConfig);
 
     this.setupHandlers();
   }
@@ -573,6 +582,52 @@ class AppStoreConnectServer {
             },
             required: ["projectPath"]
           }
+        },
+
+        // PopupEmpire Integrations
+        {
+          name: "popupempire_get",
+          description: "Send an authenticated GET request to the PopupEmpire API using your configured credentials",
+          inputSchema: {
+            type: "object",
+            properties: {
+              path: {
+                type: "string",
+                description: "API path to request (e.g. '/integrations')",
+              },
+              query: {
+                type: "object",
+                description: "Optional query string parameters to include",
+                additionalProperties: true
+              }
+            },
+            required: ["path"]
+          }
+        },
+        {
+          name: "popupempire_send",
+          description: "Send an authenticated write request (POST/PUT/PATCH) to the PopupEmpire API",
+          inputSchema: {
+            type: "object",
+            properties: {
+              path: {
+                type: "string",
+                description: "API path to request (e.g. '/integrations')",
+              },
+              method: {
+                type: "string",
+                enum: ["POST", "PUT", "PATCH"],
+                description: "HTTP method to use",
+                default: "POST"
+              },
+              payload: {
+                type: "object",
+                description: "JSON payload to send in the request body",
+                additionalProperties: true
+              }
+            },
+            required: ["path"]
+          }
         }
     ];
 
@@ -738,6 +793,13 @@ class AppStoreConnectServer {
           // Xcode Development Tools
           case "list_schemes":
             return { toolResult: await this.xcodeHandlers.listSchemes(args as any) };
+
+          // PopupEmpire Integrations
+          case "popupempire_get":
+            return { toolResult: await this.popupEmpireHandlers.getRequest(args as any) };
+
+          case "popupempire_send":
+            return { toolResult: await this.popupEmpireHandlers.sendRequest(args as any) };
 
           default:
             throw new McpError(

@@ -4,13 +4,18 @@ import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { ListToolsRequestSchema, CallToolRequestSchema, ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
 import axios from 'axios';
 import { AppStoreConnectClient } from './services/index.js';
-import { AppHandlers, BetaHandlers, BundleHandlers, DeviceHandlers, UserHandlers, AnalyticsHandlers, XcodeHandlers } from './handlers/index.js';
+import { AppHandlers, BetaHandlers, BundleHandlers, DeviceHandlers, UserHandlers, AnalyticsHandlers, XcodeHandlers, PopupEmpireHandlers } from './handlers/index.js';
 // Load environment variables
 const config = {
     keyId: process.env.APP_STORE_CONNECT_KEY_ID,
     issuerId: process.env.APP_STORE_CONNECT_ISSUER_ID,
     privateKeyPath: process.env.APP_STORE_CONNECT_P8_PATH,
     vendorNumber: process.env.APP_STORE_CONNECT_VENDOR_NUMBER, // Optional for sales/finance reports
+};
+// Optional PopupEmpire configuration
+const popupEmpireConfig = {
+    apiKey: process.env.POPUP_EMPIRE_API_KEY,
+    baseUrl: process.env.POPUP_EMPIRE_BASE_URL
 };
 class AppStoreConnectServer {
     server;
@@ -22,6 +27,7 @@ class AppStoreConnectServer {
     userHandlers;
     analyticsHandlers;
     xcodeHandlers;
+    popupEmpireHandlers;
     constructor() {
         this.server = new Server({
             name: "appstore-connect-server",
@@ -39,6 +45,7 @@ class AppStoreConnectServer {
         this.userHandlers = new UserHandlers(this.client);
         this.analyticsHandlers = new AnalyticsHandlers(this.client, config);
         this.xcodeHandlers = new XcodeHandlers();
+        this.popupEmpireHandlers = new PopupEmpireHandlers(popupEmpireConfig);
         this.setupHandlers();
     }
     buildToolsList() {
@@ -545,6 +552,51 @@ class AppStoreConnectServer {
                     },
                     required: ["projectPath"]
                 }
+            },
+            // PopupEmpire Integrations
+            {
+                name: "popupempire_get",
+                description: "Send an authenticated GET request to the PopupEmpire API using your configured credentials",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        path: {
+                            type: "string",
+                            description: "API path to request (e.g. '/integrations')",
+                        },
+                        query: {
+                            type: "object",
+                            description: "Optional query string parameters to include",
+                            additionalProperties: true
+                        }
+                    },
+                    required: ["path"]
+                }
+            },
+            {
+                name: "popupempire_send",
+                description: "Send an authenticated write request (POST/PUT/PATCH) to the PopupEmpire API",
+                inputSchema: {
+                    type: "object",
+                    properties: {
+                        path: {
+                            type: "string",
+                            description: "API path to request (e.g. '/integrations')",
+                        },
+                        method: {
+                            type: "string",
+                            enum: ["POST", "PUT", "PATCH"],
+                            description: "HTTP method to use",
+                            default: "POST"
+                        },
+                        payload: {
+                            type: "object",
+                            description: "JSON payload to send in the request body",
+                            additionalProperties: true
+                        }
+                    },
+                    required: ["path"]
+                }
             }
         ];
         // Sales and Finance Report tools - only available if vendor number is configured
@@ -679,6 +731,11 @@ class AppStoreConnectServer {
                     // Xcode Development Tools
                     case "list_schemes":
                         return { toolResult: await this.xcodeHandlers.listSchemes(args) };
+                    // PopupEmpire Integrations
+                    case "popupempire_get":
+                        return { toolResult: await this.popupEmpireHandlers.getRequest(args) };
+                    case "popupempire_send":
+                        return { toolResult: await this.popupEmpireHandlers.sendRequest(args) };
                     default:
                         throw new McpError(ErrorCode.MethodNotFound, `Unknown tool: ${request.params.name}`);
                 }
